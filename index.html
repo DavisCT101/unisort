@@ -25,21 +25,21 @@ th{position:sticky;top:0;background:var(--card);cursor:pointer;white-space:nowra
 h2{font:700 1.05rem Georgia,serif;margin:18px 0 6px}tr.bad td{background:var(--badBg)}.warn{color:var(--bad);font-weight:600}.hint{color:var(--mute);margin:4px 0 10px}
 .sw{position:relative}.sug{position:absolute;top:100%;left:0;right:0;z-index:40;max-height:240px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);margin-top:2px}.sug button{display:block;width:100%;text-align:left;padding:9px 12px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer}.sug button:hover,.sug button.on{background:var(--bg)}
 .cards{display:grid;gap:10px;grid-template-columns:1fr;max-width:860px}
-.ec{display:grid;grid-template-columns:minmax(105px,150px) 1fr minmax(110px,210px);gap:6px 16px;align-items:start;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:12px;padding:12px 14px}
+.ec{display:grid;grid-template-columns:minmax(128px,160px) 1fr minmax(110px,210px);gap:6px 16px;align-items:start;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:12px;padding:12px 14px}
 .ec.bad{border-color:var(--amber);background:var(--amberBg);border-width:2px 2px 2px 6px}
-.ec b{display:block;font-size:1.02rem}.ec .t{color:var(--mute);font-size:.92rem}.ec .v{color:var(--blue);font-weight:600;font-size:.9rem}
+.ec b{display:block;font-size:1.02rem}.ec .t{color:var(--mute);font-size:.92rem;white-space:nowrap}.ec .v{color:var(--blue);font-weight:600;font-size:.9rem}
 .ec .c{color:var(--mute);font-weight:600;font-size:.88rem}.ec .n{font-weight:700;line-height:1.3}
 .ec .m{border-left:1px solid var(--line);padding-left:14px;color:var(--mute);font-size:.82rem;line-height:1.35}.ec .m .p{color:var(--ink);font-weight:600}
 .empty{color:var(--mute);padding:20px;text-align:center}
-@media(max-width:760px){.ec{grid-template-columns:minmax(84px,29%) 1fr;gap:2px 12px;padding:9px 10px;border-radius:10px}.ec>div:first-child{grid-row:1/span 2}
-.ec b{font-size:.92rem}.ec .t,.ec .v{font-size:.8rem}.ec .c{font-size:.76rem}.ec .n{font-size:.9rem;line-height:1.25}
+@media(max-width:760px){.ec{grid-template-columns:minmax(112px,33%) 1fr;gap:2px 12px;padding:9px 10px;border-radius:10px}.ec>div:first-child{grid-row:1/span 2}
+.ec b{font-size:.92rem}.ec .t,.ec .v{font-size:.78rem}.ec .c{font-size:.76rem}.ec .n{font-size:.9rem;line-height:1.25}
 .ec .m{grid-column:2;border:0;padding:3px 0 0;font-size:.76rem;line-height:1.3}.ec .m div{display:inline}.ec .m div+div::before{content:" · "}}
 /* teaching timetable: 5 columns that always fit the screen width, no sideways scrolling */
 .tw{overflow:visible}#te-tbl{table-layout:fixed;width:100%;font-size:.85rem}#te-tbl th,#te-tbl td{padding:6px;white-space:pre-line;overflow-wrap:anywhere}#te-tbl th{white-space:normal;z-index:1}
 #te-tbl th:nth-child(1){width:15%}#te-tbl th:nth-child(2){width:27%}#te-tbl th:nth-child(3){width:29%}#te-tbl th:nth-child(4){width:12%}#te-tbl th:nth-child(5){width:17%}
 #te-tbl.np th:nth-child(2),#te-tbl.np td:nth-child(2){display:none}#te-tbl.np th:nth-child(1){width:18%}#te-tbl.np th:nth-child(3){width:41%}#te-tbl.np th:nth-child(4){width:16%}#te-tbl.np th:nth-child(5){width:25%}
 #te-tbl tbody tr:nth-child(even) td{background:rgba(127,127,127,.07)}
-@media(max-width:700px){#te-tbl{font-size:.7rem}#te-tbl th,#te-tbl td{padding:5px 3px}main{padding-left:8px;padding-right:8px}
+@media(max-width:700px){.bar{grid-template-columns:1fr}#te-tbl{font-size:.7rem}#te-tbl th,#te-tbl td{padding:5px 3px}main{padding-left:8px;padding-right:8px}
 table:not(#te-tbl) thead{display:none}table:not(#te-tbl) tr{display:block;padding:8px 10px;border-bottom:1px solid var(--line)}table:not(#te-tbl) td{display:flex;gap:10px;border:0;padding:2px 0}table:not(#te-tbl) td::before{content:attr(data-l);min-width:76px;color:var(--mute);font-size:.8rem}table:not(#te-tbl) td:empty{display:none}header p{display:none}}
 @media print{header,nav,.bar,.row,.chips,.hint{display:none}body{background:#fff;color:#000}}
 </style></head><body>
@@ -49,17 +49,19 @@ table:not(#te-tbl) thead{display:none}table:not(#te-tbl) tr{display:block;paddin
 <nav role="tablist"><button data-t="ex">Exam timetable</button><button data-t="te">Teaching timetable</button><button data-t="b">Teaching subjects builder</button></nav>
 
 <section id="p-ex"><div class="bar">
-<label>Level<select id="ex-lvl"></select></label>
 <label class="sw">Programme<input id="ex-prog" placeholder="e.g. cs or BSc CS" autocomplete="off"></label>
 <label>Year / semester<select id="ex-year"></select></label><label>Day<select id="ex-day"></select></label>
+<label>Level<select id="ex-lvl"></select></label>
+
 <label>Search<input id="ex-q" placeholder="unit name, code or venue"></label></div>
 <div class="row"><b id="ex-count"></b><button class="b" id="ex-reset">Reset</button><button class="b" id="ex-more"></button></div>
 <div class="cards" id="ex-tbl"></div></section>
 
 <section id="p-te" hidden><div class="bar">
-<label>Level<select id="te-lvl"></select></label>
 <label class="sw">Programme and year<input id="te-prog" placeholder="e.g. cs, or computer science year 2" autocomplete="off"></label>
-<label>Group<select id="te-grp"></select></label><label>Day<select id="te-day"></select></label><label>Search<input id="te-q" placeholder="unit, code, venue or lecturer"></label></div>
+<label>Group<select id="te-grp"></select></label><label>Day<select id="te-day"></select></label>
+<label>Level<select id="te-lvl"></select></label>
+<label>Search<input id="te-q" placeholder="unit, code, venue or lecturer"></label></div>
 <div class="row"><b id="te-count"></b><button class="b" id="te-reset">Reset</button><button class="b" id="te-more"></button></div>
 <div class="wrap tw"><table id="te-tbl"></table></div></section>
 
