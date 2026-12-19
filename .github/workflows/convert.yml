@@ -1,0 +1,21 @@
+name: Convert timetables
+on:
+  push:
+    paths: ['uploads/**', 'convert.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pdfplumber
+      - run: python convert.py
+      - run: |
+          git config user.name "unisort-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add exams_data.json teaching_data.json
+          git diff --cached --quiet || (git commit -m "Update timetable data" && git push)
