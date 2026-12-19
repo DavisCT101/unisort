@@ -3,8 +3,8 @@
 A simple website that helps students find their own timetable inside the big university PDFs.
 
 **Features**
-- **Exam timetable:** filter by programme, year/semester, day, or search by unit name, code or venue. Click a column heading to sort.
-- **Teaching timetable:** filter by programme and year, group (A/B/C), day, unit, venue or lecturer.
+- **Exam timetable:** filter by level (undergraduate or postgraduate), programme, year/semester, day, or search by unit name, code or venue. Click a column heading to sort.
+- **Teaching timetable:** filter by level (undergraduate or postgraduate), programme and year, group (A/B/C), day, unit, venue or lecturer.
 - **Teaching subjects builder:** for Education students. Pick your programme and year (and group, if there is one), tick the subjects you teach, and get one combined weekly timetable. Clashes are highlighted in red. You can print it or save it as a PDF.
 - **Past papers:** a button in the header opens the Google Drive past papers folder.
 - **Admin page:** upload timetable PDFs and the site updates itself. No manual JSON conversion.
@@ -42,13 +42,15 @@ Open http://localhost:8000 (admin page: http://localhost:8000/admin.html).
 1. Create a fine-grained GitHub token for this repository with **Contents: Read and write** and **Actions: Read**.
 2. Open `admin.html` on your live site. The first time, create your admin account (name, username, password). The account is stored in that browser.
 3. Go to **Settings**, enter `owner/repo`, the branch (`main`) and the token, then press **Test connection**.
-4. Open **Exam timetables** or **Teaching timetables**, choose the PDF(s) and press **Add to changes**. For a full replacement tick "Replace the whole timetable". For exams, add the undergraduate and postgraduate PDFs together.
+4. Open **Exam timetables** or **Teaching timetables**, choose the PDF(s) and press **Add to changes**. For a full replacement tick "Replace the whole timetable". For exams, choose the **Level** (undergraduate or postgraduate) for each upload, so add the two PDFs one after the other. "Replace" only removes PDFs of the level you chose, so replacing one level never deletes the other.
 5. Press **Publish to website** in the bar at the top. The PDFs go to GitHub, an Action runs `convert.py`, and the dashboard shows the conversion status. The site updates in about a minute.
 
 ## How the conversion works
 
 - **Exams:** `convert.py` reads the table in each PDF page. Each row holds up to four time slots, which it splits into one record per exam (day, date, time, programme, year, unit code, unit name, venue, number of students). Day labels are merged cells in the PDF, so they are recovered from the first column.
 - **Teaching:** each line is read as day, time, unit code, unit name, venue and lecturer. Headings above the lines give the programme, year, group and (for Education) the teaching subject.
+
+- **Level:** every record gets a `level` of Undergraduate or Postgraduate. Exams use the PDF it came from (title or file name containing "postgraduate"); any programme named Master, MSc, MBA, MTec, PhD or PGDE is always Postgraduate, even inside an undergraduate PDF. Teaching uses the programme name. The website also works out the level itself if an older JSON file does not have it.
 
 ## Limits
 

@@ -1,51 +1,395 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="logo.png"><title>UNISORT – find your timetable fast</title>
-<style>
-:root{--bg:#eef1ee;--card:#fff;--ink:#14201c;--mute:#5d6b66;--line:#d5ddd8;--acc:#0b6b57;--accT:#fff;--bad:#b3261e;--badBg:#fdeceb}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#18211d;--ink:#e8efeb;--mute:#93a39b;--line:#2a3731;--acc:#4fd1ae;--accT:#08201a;--bad:#ff8a80;--badBg:#3a1d1b}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
-header{display:flex;align-items:center;gap:14px;padding:14px max(16px,calc(50% - 560px));background:var(--card);border-bottom:1px solid var(--line)}
-header img{width:46px;height:46px;border-radius:50%}h1{font:700 1.6rem/1 Georgia,ui-serif,serif;margin:0;letter-spacing:.5px}header p{margin:2px 0 0;color:var(--mute);font-size:.88rem}
-.pp{margin-left:auto;background:var(--acc);color:var(--accT);padding:9px 14px;border-radius:8px;text-decoration:none;font-weight:600;white-space:nowrap}
-main{max-width:1120px;margin:auto;padding:14px 16px 40px}
-nav{display:flex;gap:6px;margin-bottom:14px;overflow:auto}nav button{flex:1;min-width:max-content;padding:11px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:600 .95rem inherit;cursor:pointer}
-nav button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-section[hidden]{display:none}.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
-label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mute)}
-input,select,button.b{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
-input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-.row{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--mute);font-size:.9rem;flex-wrap:wrap}.row b{color:var(--ink)}
-button.b{cursor:pointer;font-weight:600}button.b:hover{border-color:var(--acc)}
-.wrap{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
-table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
-th{position:sticky;top:0;background:var(--card);cursor:pointer;white-space:nowrap;font-size:.82rem;color:var(--mute)}tr:last-child td{border:0}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chips label{flex-direction:row;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:99px;cursor:pointer}
-.chips label:has(input:checked){background:var(--acc);color:var(--accT);border-color:var(--acc)}.chips input{accent-color:var(--ink)}
-h2{font:700 1.05rem Georgia,serif;margin:18px 0 6px}tr.bad td{background:var(--badBg)}.warn{color:var(--bad);font-weight:600}.hint{color:var(--mute);margin:4px 0 10px}
-.sw{position:relative}.sug{position:absolute;top:100%;left:0;right:0;z-index:40;max-height:240px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);margin-top:2px}.sug button{display:block;width:100%;text-align:left;padding:9px 12px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer}.sug button:hover,.sug button.on{background:var(--bg)}
-@media(max-width:700px){thead{display:none}tr{display:block;padding:8px 10px;border-bottom:1px solid var(--line)}td{display:flex;gap:10px;border:0;padding:2px 0}td::before{content:attr(data-l);min-width:76px;color:var(--mute);font-size:.8rem}td:empty{display:none}header p{display:none}}
-@media print{header,nav,.bar,.row,.chips,.hint{display:none}body{background:#fff;color:#000}}
-</style></head><body>
-<header><img src="logo.png" alt="UNISORT logo"><div><h1>UNISORT</h1><p>Exam and teaching timetables, filtered to you</p></div>
-<a class="pp" href="https://drive.google.com/drive/folders/1LkACOfZo-G2RxPS7svxsncFJcDoh0cIS" target="_blank" rel="noopener">Past papers</a></header>
-<main>
-<nav role="tablist"><button data-t="ex">Exam timetable</button><button data-t="te">Teaching timetable</button><button data-t="b">Teaching subjects builder</button></nav>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="logo.png" />
+    <title>UNISORT – find your timetable fast</title>
+    <style>
+      :root {
+        --bg: #eef1ee;
+        --card: #fff;
+        --ink: #14201c;
+        --mute: #5d6b66;
+        --line: #d5ddd8;
+        --acc: #0b6b57;
+        --accT: #fff;
+        --bad: #b3261e;
+        --badBg: #fdeceb;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1512;
+          --card: #18211d;
+          --ink: #e8efeb;
+          --mute: #93a39b;
+          --line: #2a3731;
+          --acc: #4fd1ae;
+          --accT: #08201a;
+          --bad: #ff8a80;
+          --badBg: #3a1d1b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.45 system-ui,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px max(16px, calc(50% - 560px));
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+      }
+      header img {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+      }
+      h1 {
+        font:
+          700 1.6rem/1 Georgia,
+          ui-serif,
+          serif;
+        margin: 0;
+        letter-spacing: 0.5px;
+      }
+      header p {
+        margin: 2px 0 0;
+        color: var(--mute);
+        font-size: 0.88rem;
+      }
+      .pp {
+        margin-left: auto;
+        background: var(--acc);
+        color: var(--accT);
+        padding: 9px 14px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      main {
+        max-width: 1120px;
+        margin: auto;
+        padding: 14px 16px 40px;
+      }
+      nav {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 14px;
+        overflow: auto;
+      }
+      nav button {
+        flex: 1;
+        min-width: max-content;
+        padding: 11px 14px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 8px;
+        font: 600 0.95rem inherit;
+        cursor: pointer;
+      }
+      nav button[aria-selected="true"] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      section[hidden] {
+        display: none;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 0.85rem;
+        color: var(--mute);
+      }
+      input,
+      select,
+      button.b {
+        font: inherit;
+        color: var(--ink);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+      }
+      input:focus,
+      select:focus,
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 1px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 8px 0;
+        color: var(--mute);
+        font-size: 0.9rem;
+        flex-wrap: wrap;
+      }
+      .row b {
+        color: var(--ink);
+      }
+      button.b {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button.b:hover {
+        border-color: var(--acc);
+      }
+      .wrap {
+        overflow: auto;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+      th,
+      td {
+        padding: 9px 10px;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: var(--card);
+        cursor: pointer;
+        white-space: nowrap;
+        font-size: 0.82rem;
+        color: var(--mute);
+      }
+      tr:last-child td {
+        border: 0;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .chips label {
+        flex-direction: row;
+        align-items: center;
+        gap: 7px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        padding: 8px 12px;
+        border-radius: 99px;
+        cursor: pointer;
+      }
+      .chips label:has(input:checked) {
+        background: var(--acc);
+        color: var(--accT);
+        border-color: var(--acc);
+      }
+      .chips input {
+        accent-color: var(--ink);
+      }
+      h2 {
+        font:
+          700 1.05rem Georgia,
+          serif;
+        margin: 18px 0 6px;
+      }
+      tr.bad td {
+        background: var(--badBg);
+      }
+      .warn {
+        color: var(--bad);
+        font-weight: 600;
+      }
+      .hint {
+        color: var(--mute);
+        margin: 4px 0 10px;
+      }
+      .sw {
+        position: relative;
+      }
+      .sug {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        max-height: 240px;
+        overflow: auto;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        margin-top: 2px;
+      }
+      .sug button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 9px 12px;
+        background: none;
+        border: 0;
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+      .sug button:hover,
+      .sug button.on {
+        background: var(--bg);
+      }
+      @media (max-width: 700px) {
+        thead {
+          display: none;
+        }
+        tr {
+          display: block;
+          padding: 8px 10px;
+          border-bottom: 1px solid var(--line);
+        }
+        td {
+          display: flex;
+          gap: 10px;
+          border: 0;
+          padding: 2px 0;
+        }
+        td::before {
+          content: attr(data-l);
+          min-width: 76px;
+          color: var(--mute);
+          font-size: 0.8rem;
+        }
+        td:empty {
+          display: none;
+        }
+        header p {
+          display: none;
+        }
+      }
+      @media print {
+        header,
+        nav,
+        .bar,
+        .row,
+        .chips,
+        .hint {
+          display: none;
+        }
+        body {
+          background: #fff;
+          color: #000;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="logo.png" alt="UNISORT logo" />
+      <div>
+        <h1>UNISORT</h1>
+        <p>Exam and teaching timetables, filtered to you</p>
+      </div>
+      <a
+        class="pp"
+        href="https://drive.google.com/drive/folders/1LkACOfZo-G2RxPS7svxsncFJcDoh0cIS"
+        target="_blank"
+        rel="noopener"
+        >Past papers</a
+      >
+    </header>
+    <main>
+      <nav role="tablist">
+        <button data-t="ex">Exam timetable</button
+        ><button data-t="te">Teaching timetable</button
+        ><button data-t="b">Teaching subjects builder</button>
+      </nav>
 
-<section id="p-ex"><div class="bar">
-<label class="sw">Programme<input id="ex-prog" placeholder="e.g. cs or BSc CS" autocomplete="off"></label>
-<label>Year / semester<select id="ex-year"></select></label><label>Day<select id="ex-day"></select></label>
-<label>Search<input id="ex-q" placeholder="unit name, code or venue"></label></div>
-<div class="row"><b id="ex-count"></b><button class="b" id="ex-reset">Reset</button><button class="b" id="ex-more"></button><span>Tap a column heading to sort.</span></div>
-<div class="wrap"><table id="ex-tbl"></table></div></section>
+      <section id="p-ex">
+        <div class="bar">
+          <label>Level<select id="ex-lvl"></select></label>
+          <label class="sw"
+            >Programme<input
+              id="ex-prog"
+              placeholder="e.g. cs or BSc CS"
+              autocomplete="off"
+          /></label>
+          <label>Year / semester<select id="ex-year"></select></label
+          ><label>Day<select id="ex-day"></select></label>
+          <label
+            >Search<input id="ex-q" placeholder="unit name, code or venue"
+          /></label>
+        </div>
+        <div class="row">
+          <b id="ex-count"></b><button class="b" id="ex-reset">Reset</button
+          ><button class="b" id="ex-more"></button
+          ><span>Tap a column heading to sort.</span>
+        </div>
+        <div class="wrap"><table id="ex-tbl"></table></div>
+      </section>
 
-<section id="p-te" hidden><div class="bar">
-<label class="sw">Programme and year<input id="te-prog" placeholder="e.g. cs, or computer science year 2" autocomplete="off"></label>
-<label>Group<select id="te-grp"></select></label><label>Day<select id="te-day"></select></label><label>Search<input id="te-q" placeholder="unit, code, venue or lecturer"></label></div>
-<div class="row"><b id="te-count"></b><button class="b" id="te-reset">Reset</button><button class="b" id="te-more"></button></div>
-<div class="wrap"><table id="te-tbl"></table></div></section>
+      <section id="p-te" hidden>
+        <div class="bar">
+          <label>Level<select id="te-lvl"></select></label>
+          <label class="sw"
+            >Programme and year<input
+              id="te-prog"
+              placeholder="e.g. cs, or computer science year 2"
+              autocomplete="off"
+          /></label>
+          <label>Group<select id="te-grp"></select></label
+          ><label>Day<select id="te-day"></select></label
+          ><label
+            >Search<input id="te-q" placeholder="unit, code, venue or lecturer"
+          /></label>
+        </div>
+        <div class="row">
+          <b id="te-count"></b><button class="b" id="te-reset">Reset</button
+          ><button class="b" id="te-more"></button>
+        </div>
+        <div class="wrap"><table id="te-tbl"></table></div>
+      </section>
 
-<section id="p-b" hidden><p class="hint">For Education students: pick your year, tick the subjects you teach, and get one combined timetable. Clashes show in red.</p>
-<div class="bar"><label>Programme and year<select id="b-prog"></select></label><label hidden>Group<select id="b-grp"></select></label></div>
-<div class="chips" id="b-chips"></div><div class="row"><b id="b-count"></b><button class="b" onclick="print()">Print / save as PDF</button></div><div id="b-out"></div></section>
-</main><script src="app.js"></script></body></html>
+      <section id="p-b" hidden>
+        <p class="hint">
+          For Education students: pick your year, tick the subjects you teach,
+          and get one combined timetable. Clashes show in red.
+        </p>
+        <div class="bar">
+          <label>Programme and year<select id="b-prog"></select></label
+          ><label hidden>Group<select id="b-grp"></select></label>
+        </div>
+        <div class="chips" id="b-chips"></div>
+        <div class="row">
+          <b id="b-count"></b
+          ><button class="b" onclick="print()">Print / save as PDF</button>
+        </div>
+        <div id="b-out"></div>
+      </section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
