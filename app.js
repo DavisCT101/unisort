@@ -4,7 +4,8 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const cmp = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), undefined, { numeric: true });
 const uniq = (a, k) => [...new Set(a.map(x => (x[k] || '').trim()).filter(Boolean))].sort(cmp);
 const fill = (el, v, all) => el.innerHTML = `<option value="">${all}</option>` + v.map(x => `<option>${esc(x)}</option>`).join('');
-const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/* the PDFs spell Education programmes many ways (B.Ed, B. Ed., BED, Bachelor of Education) and Science as Sc/Sci/Science: make them one spelling */
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\b(bachelor of education|education|b ed)\b/g, 'bed').replace(/\bb tech\b/g, 'btech').replace(/\b(sc|sci|science)\b/g, 'sci');
 /* 4 = whole words (cs = "BSc CS"), 2 = same abbreviation (cs = "Computer Science", not "Computer Systems Engineering"), 3 = word starts (cs -> CSE), 1 = anywhere (searches over 3 letters) */
 const DEG = /^(of|and|in|the|bsc|btech|bed|bachelor|masters?|msc|phd)$/, YR = /^(first|second|third|fourth|year|semester|stage|sem|y\d.*)$/;
 const ini = s => { const w = []; for (const t of norm(s).split(' ')) { if (YR.test(t)) break; if (!DEG.test(t)) w.push(t[0]) } return w.join('') };
@@ -28,6 +29,7 @@ const recYear = x => { const m = /^y(\d)/i.exec(x.yearSemester || ''); return m 
    A leading "b" is allowed (cse finds BCSE) and a long name matches its abbreviation (computer science finds CS). */
 const pscore = (name, q) => {
   q = norm(q); if (!q) return 1; const n = norm(name), w = n.split(' '), all = q.split(' '), core = all.filter(t => !DEG.test(t)), qs = core.length ? core : all;
+  if (all.includes('bed') && !w.includes('bed')) return 0;
   const has = t => w.includes(t) || w.includes('b' + t), deg = all.filter(t => DEG.test(t)), bonus = deg.length && deg.every(t => w.includes(t)) ? .1 : 0;
   if (qs.every(has)) return 4 + bonus;
   const qa = qs.length > 1 ? qs.map(t => t[0]).join('') : ''; if (qa && has(qa)) return 4 + bonus;
@@ -115,9 +117,23 @@ function builder() {
     $('#b-chips').innerHTML = uniq(rows(), 'sub').map(s => `<label><input type="checkbox" value="${esc(s)}">${esc(s)}</label>`).join('');
     $$('#b-chips input').forEach(i => i.onchange = draw); draw()
   };
+  /* exams for the same units: match on unit code (EDU 2301A/B/C -> EDU 2301), the same programme spelling-family and the same year */
+  const ucode = c => String(c || '').toUpperCase().replace(/\s+/g, '').split('/').map(s => s.replace(/(\d{3,4})[A-E]$/, '$1')).filter(Boolean);
+  const examsFor = (p, r) => {
+    const codes = new Set(r.flatMap(x => ucode(x.unitCode))), yr = nameYear(p),
+    base = p.replace(/\b(year|y)\s*\d.*$/i, '').replace(/\b(first|second|third|fourth|fifth)\s+year.*$/i, '').trim(), ok = new Set(pfind(uniq(S.ex, 'programme'), base));
+    return S.ex.filter(x => ok.has(x.programme.trim()) && (!yr || !recYear(x) || recYear(x) == yr) && ucode(x.unitCode).some(c => codes.has(c))).sort((a, b) => cmp(a.date, b.date) || a.start - b.start)
+  };
+  const mode = () => (document.querySelector('input[name=bm]:checked') || {}).value || 'cls';
   const draw = () => {
     if (!cur()) { $('#b-out').innerHTML = ''; $('#b-count').textContent = inp.value.trim() ? 'Pick a programme from the suggestions' : ''; return }
     const on = $$('#b-chips input:checked').map(i => i.value), r = rows().filter(x => !x.sub || on.includes(x.sub)).sort((a, b) => a.dayNo - b.dayNo || a.start - b.start);
+    if (mode() == 'ex') {
+      const x = examsFor(cur(), r), k = e => e.date + '|' + e.timeSlot, g = {};
+      x.forEach(e => (g[k(e)] = g[k(e)] || new Set()).add(e.unitCode)); const bad = new Set(Object.keys(g).filter(q => g[q].size > 1));
+      $('#b-count').innerHTML = `${x.length} exam${x.length == 1 ? '' : 's'}${bad.size ? ` · <span class="warn">${bad.size} clash${bad.size > 1 ? 'es' : ''}</span>` : ''}${on.length ? '' : ' · core units only, tick your subjects above'}`;
+      $('#b-out').innerHTML = x.length ? `<div class="cards">${x.map(e => card(e, bad.has(k(e)), true, true)).join('')}</div>` : '<p class="empty">No exams found for these units yet. The exam timetable may not be published, or the units are listed under another programme.</p>'; return
+    }
     let clashes = 0; const bad = new Set(); r.forEach((a, i) => r.forEach((b, j) => { if (i < j && a.day == b.day && a.start < b.end && b.start < a.end) { bad.add(a); bad.add(b); clashes++ } }));
     $('#b-count').innerHTML = `${r.length} sessions${clashes ? ` · <span class="warn">${clashes} clash${clashes > 1 ? 'es' : ''}</span>` : ''}${on.length ? '' : ' · core units only, tick your subjects above'}`;
     const ft = s => { const t = /(\d+:\d+)\s*(AM|PM)\s*[-–]\s*(\d+:\d+)\s*(AM|PM)/i.exec(s || ''); return t ? (t[2].toUpperCase() == t[4].toUpperCase() ? `${t[1]} – ${t[3]} ${t[4].toUpperCase()}` : `${t[1]} ${t[2].toUpperCase()} – ${t[3]} ${t[4].toUpperCase()}`) : s };
@@ -132,6 +148,7 @@ function builder() {
   inp.addEventListener('input', sync);
   inp.addEventListener('change', () => { if (!cur()) { const m = pfind(names(), inp.value); if (m.length) inp.value = m[0] } sync() });
   gs.onchange = chips;
+  $$('input[name=bm]').forEach(i => i.onchange = draw);
 }
 $$('nav button').forEach(b => b.onclick = () => { $$('nav button').forEach(x => x.setAttribute('aria-selected', x == b));['ex', 'te', 'b'].forEach(t => $('#p-' + t).hidden = t != b.dataset.t); location.hash = b.dataset.t });
 Promise.all([load('exams_data.json'), load('teaching_data.json')]).then(([ex, te]) => {

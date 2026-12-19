@@ -5,7 +5,7 @@ A simple website that helps students find their own timetable inside the big uni
 **Features**
 - **Exam timetable:** filter by level (undergraduate or postgraduate), programme, year/semester, day, or search by unit name, code or venue. Click a column heading to sort.
 - **Class timetable:** filter by level (undergraduate or postgraduate), programme and year, group (A/B/C), day, unit, venue or lecturer.
-- **Teaching subjects builder:** for Education students. Search for your programme and year (and pick your group, if there is one), tick the subjects you teach, and get one combined weekly timetable. Clashes are highlighted in red. You can print it or save it as a PDF.
+- **Education students:** Search for your programme and year (and pick your group, if there is one), tick the subjects you teach, and get one combined weekly class timetable, or switch to Exams to see the exams for the same units. Clashes are highlighted. You can print it or save it as a PDF.
 - **Past papers:** a button in the header opens the Google Drive past papers folder.
 - **Admin page:** upload timetable PDFs and the site updates itself. No manual JSON conversion.
 

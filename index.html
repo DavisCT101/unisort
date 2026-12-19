@@ -46,7 +46,7 @@ table:not(#te-tbl) thead{display:none}table:not(#te-tbl) tr{display:block;paddin
 <header><img src="logo.png" alt="UNISORT logo"><div><h1>UNISORT</h1><p>Exam and teaching timetables, filtered to you</p></div>
 <a class="pp" href="https://drive.google.com/drive/folders/1LkACOfZo-G2RxPS7svxsncFJcDoh0cIS" target="_blank" rel="noopener">Past papers</a></header>
 <main>
-<nav role="tablist"><button data-t="ex">Exam timetable</button><button data-t="te">Class timetable</button><button data-t="b">Teaching subjects builder</button></nav>
+<nav role="tablist"><button data-t="ex">Exam timetable</button><button data-t="te">Class timetable</button><button data-t="b">Education students</button></nav>
 
 <section id="p-ex"><div class="bar">
 <label class="sw">Programme<input id="ex-prog" placeholder="e.g. cs or BSc CS" autocomplete="off"></label>
@@ -65,7 +65,8 @@ table:not(#te-tbl) thead{display:none}table:not(#te-tbl) tr{display:block;paddin
 <div class="row"><b id="te-count"></b><button class="b" id="te-reset">Reset</button><button class="b" id="te-more"></button></div>
 <div class="wrap tw"><table id="te-tbl"></table></div></section>
 
-<section id="p-b" hidden><p class="hint">For Education students: pick your year, tick the subjects you teach, and get one combined timetable. Clashes are highlighted.</p>
+<section id="p-b" hidden><p class="hint">For Education students: pick your year, tick the subjects you teach, and get one combined class timetable, or switch to Exams to see the exams for the same units. Clashes are highlighted.</p>
 <div class="bar"><label class="sw">Programme and year<input id="b-prog" placeholder="Type to search, e.g. education arts year 3" autocomplete="off"></label><label hidden>Group<select id="b-grp"></select></label></div>
+<div class="chips" id="b-mode"><label><input type="radio" name="bm" value="cls" checked>Class timetable</label><label><input type="radio" name="bm" value="ex">Exams</label></div>
 <div class="chips" id="b-chips"></div><div class="row"><b id="b-count"></b><button class="b" onclick="print()">Print / save as PDF</button></div><div id="b-out"></div></section>
 </main><script src="app.js"></script></body></html>
