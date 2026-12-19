@@ -8,16 +8,37 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim
 /* 4 = whole words (cs = "BSc CS"), 2 = same abbreviation (cs = "Computer Science", not "Computer Systems Engineering"), 3 = word starts (cs -> CSE), 1 = anywhere (searches over 3 letters) */
 const DEG = /^(of|and|in|the|bsc|btech|bed|bachelor|masters?|msc|phd)$/, YR = /^(first|second|third|fourth|year|semester|stage|sem|y\d.*)$/;
 const ini = s => { const w = []; for (const t of norm(s).split(' ')) { if (YR.test(t)) break; if (!DEG.test(t)) w.push(t[0]) } return w.join('') };
+const ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
+/* pull a year out of what was typed: "year 3", "y3", "y3s1", "third", or a lone 1-5 */
+const splitYear = q => {
+  let y = 0; const t = norm(q).split(' '), out = [];
+  for (let i = 0; i < t.length; i++) {
+    const w = t[i]; let m;
+    if (ORD[w]) { y = ORD[w]; continue }
+    if (m = /^y(\d)(?:[st]\d)?$/.exec(w)) { y = +m[1]; continue }
+    if (/^(year|yr|y)$/.test(w)) { if (/^\d$/.test(t[i + 1] || '')) { y = +t[i + 1]; i++ } continue }
+    if (/^[1-5]$/.test(w)) { y = +w; continue }
+    out.push(w)
+  }
+  return { q: out.join(' '), y }
+};
+const nameYear = s => { s = String(s || ''); let m = /\by([1-9])/i.exec(s) || /year\s*([1-9])/i.exec(s); if (m) return +m[1]; m = /\b(first|second|third|fourth|fifth)\b/i.exec(s); return m ? ORD[m[1].toLowerCase()] : 0 };
+const recYear = x => { const m = /^y(\d)/i.exec(x.yearSemester || ''); return m ? +m[1] : nameYear(x.programme) };
+/* score: 4 = whole words, 2 = same abbreviation, 3 = word starts, 1 = anywhere. Degree words (bsc, btech...) are only a small bonus, because the PDF often leaves them out.
+   A leading "b" is allowed (cse finds BCSE) and a long name matches its abbreviation (computer science finds CS). */
 const pscore = (name, q) => {
-  q = norm(q); if (!q) return 1; const n = norm(name), w = n.split(' '), qs = q.split(' ');
-  if (qs.every(t => w.includes(t))) return 4;
-  const qi = qs.filter(t => !DEG.test(t)).join(''); if (qi && ini(name) == qi) return 2;
-  if (qs.every(t => w.some(x => x.startsWith(t)))) return 3;
-  return q.length > 3 && qs.every(t => n.includes(t)) ? 1 : 0
+  q = norm(q); if (!q) return 1; const n = norm(name), w = n.split(' '), all = q.split(' '), core = all.filter(t => !DEG.test(t)), qs = core.length ? core : all;
+  const has = t => w.includes(t) || w.includes('b' + t), deg = all.filter(t => DEG.test(t)), bonus = deg.length && deg.every(t => w.includes(t)) ? .1 : 0;
+  if (qs.every(has)) return 4 + bonus;
+  const qa = qs.length > 1 ? qs.map(t => t[0]).join('') : ''; if (qa && has(qa)) return 4 + bonus;
+  const qi = qs.join(''); if (qi && ini(name) == qi) return 2 + bonus;
+  if (qs.every(t => w.some(x => x.startsWith(t)))) return 3 + bonus;
+  return qi.length > 3 && qs.every(t => n.includes(t)) ? 1 : 0
 };
 /* when something matches the typed word exactly (cs), do not also return longer look-alikes (cse); otherwise fall back to partial matches */
 function pfind(names, q) {
-  const sc = names.map(n => [n, pscore(n, q)]).filter(x => x[1]), strong = sc.filter(x => x[1] == 4 || x[1] == 2);
+  const p = splitYear(q); if (p.y) names = names.filter(n => { const ny = nameYear(n); return !ny || ny == p.y });
+  const sc = names.map(n => [n, pscore(n, p.q)]).filter(x => x[1]), strong = sc.filter(x => [4, 2].includes(Math.floor(x[1])));
   return (strong.length ? strong : sc).sort((a, b) => b[1] - a[1] || cmp(a[0], b[0])).map(x => x[0])
 }
 function suggest(input, names) {
@@ -54,8 +75,8 @@ function view(id, cols, text, def) {
   const run = () => {
     const p = E('prog').value.toLowerCase().trim(), y = E('year')?.value || '', g = E('grp')?.value || '', d = E('day').value, q = E('q').value.toLowerCase().trim();
     if (id == 'te') { E('tbl').classList.toggle('np', !!p); S.te.forEach(x => x.unit = unitTxt(x, !!g)) }
-    const ok = p ? new Set(pfind(uniq(pool(id), 'programme'), p)) : null;
-    const r = pool(id).filter(x => (!ok || ok.has(x.programme.trim())) && (!y || x.yearSemester === y) && (!g || x.group === g) && (!d || x.day === d) && (!q || text(x).includes(q)));
+    const ok = p ? new Set(pfind(uniq(pool(id), 'programme'), p)) : null, qy = p ? splitYear(p).y : 0;
+    const r = pool(id).filter(x => (!ok || ok.has(x.programme.trim())) && (!qy || recYear(x) == qy) && (!y || x.yearSemester === y) && (!g || x.group === g) && (!d || x.day === d) && (!q || text(x).includes(q)));
     const keys = id == 'ex' ? def : st.key ? [st.key] : p ? ['programme', ...def] : def;
     r.sort((a, b) => { for (const k of keys) { const c = cmp(a[k], b[k]); if (c) return c * st.dir } return 0 });
     const shown = st.all ? r : r.slice(0, 150);
@@ -63,7 +84,7 @@ function view(id, cols, text, def) {
       const g = {}, ky = x => [x.programme, x.yearSemester, x.date, x.timeSlot].join('|');
       r.forEach(x => (g[ky(x)] = g[ky(x)] || new Set()).add(x.unitCode)); const bad = new Set(Object.keys(g).filter(k => g[k].size > 1)), nb = bad.size;
       E('count').innerHTML = `${r.length} result${r.length == 1 ? '' : 's'}${nb ? ` · <span class="warn">${nb} clash${nb > 1 ? 'es' : ''}</span>` : ''}`;
-      E('tbl').innerHTML = shown.map(x => card(x, bad.has(ky(x)), !!p, !!y)).join('') || '<p class="empty">Nothing matches. Try a shorter search or press Reset.</p>'
+      E('tbl').innerHTML = shown.map(x => card(x, bad.has(ky(x)), !!p, !!(y || qy))).join('') || '<p class="empty">Nothing matches. Try a shorter search or press Reset.</p>'
     }
     else {
       E('count').textContent = `${r.length} result${r.length == 1 ? '' : 's'}`;
@@ -81,25 +102,41 @@ function view(id, cols, text, def) {
   return run;
 }
 function builder() {
-  const sel = $('#b-prog'), gs = $('#b-grp'), all = () => S.te.filter(x => x.programme === sel.value), rows = () => all().filter(x => !gs.value || x.group === gs.value);
-  fill(sel, uniq(S.te.filter(x => /educ/i.test(x.programme)), 'programme').concat(uniq(S.te.filter(x => !/educ/i.test(x.programme)), 'programme')), 'Choose programme and year');
-  const groups = () => { const g = uniq(all(), 'group'); gs.parentElement.hidden = !g.length; fill(gs, g, g.length ? 'Choose group' : ''); if (g.length) gs.value = g[0]; chips() };
+  const inp = $('#b-prog'), gs = $('#b-grp'), names = () => uniq(S.te.filter(x => /educ/i.test(x.programme)), 'programme').concat(uniq(S.te.filter(x => !/educ/i.test(x.programme)), 'programme'));
+  const cur = () => { const v = inp.value.trim().toLowerCase(); return names().find(n => n.toLowerCase() == v) || '' };
+  const all = () => { const p = cur(); return p ? S.te.filter(x => x.programme.trim() === p) : [] };
+  const rows = () => all().filter(x => !gs.value || !x.bg || x.bg === gs.value);
+  let last = '';
+  const groups = () => {
+    const g = [...new Set(all().map(x => x.bg).filter(Boolean))].sort(cmp); gs.parentElement.hidden = !g.length;
+    gs.innerHTML = g.map(x => `<option value="${esc(x)}">Group ${esc(x)}</option>`).join(''); chips()
+  };
   const chips = () => {
     $('#b-chips').innerHTML = uniq(rows(), 'sub').map(s => `<label><input type="checkbox" value="${esc(s)}">${esc(s)}</label>`).join('');
     $$('#b-chips input').forEach(i => i.onchange = draw); draw()
   };
   const draw = () => {
-    if (!sel.value) { $('#b-out').innerHTML = ''; $('#b-count').textContent = ''; return }
+    if (!cur()) { $('#b-out').innerHTML = ''; $('#b-count').textContent = inp.value.trim() ? 'Pick a programme from the suggestions' : ''; return }
     const on = $$('#b-chips input:checked').map(i => i.value), r = rows().filter(x => !x.sub || on.includes(x.sub)).sort((a, b) => a.dayNo - b.dayNo || a.start - b.start);
-    const bad = new Set(); r.forEach((a, i) => r.forEach((b, j) => { if (i < j && a.day == b.day && a.start < b.end && b.start < a.end) { bad.add(a); bad.add(b) } }));
-    $('#b-count').innerHTML = `${r.length} sessions${bad.size ? ` · <span class="warn">${bad.size / 2 | 0 || 1} clash(es)</span>` : ''}${on.length ? '' : ' · core units only, tick your subjects above'}`;
-    $('#b-out').innerHTML = DAYS.map(d => { const x = r.filter(y => y.day == d); return x.length ? `<h2>${d}</h2><div class="wrap"><table><tbody>${x.map(y => `<tr class="${bad.has(y) ? 'bad' : ''}"><td data-l="Time">${esc(y.time)}</td><td data-l="Unit">${esc(y.unitCode)} ${esc(y.unitName)}${y.sub ? ` <i>(${esc(y.sub)})</i>` : ''}</td><td data-l="Venue">${esc(y.venue)}</td><td data-l="Lecturer">${esc(y.lecturer)}</td></tr>`).join('')}</tbody></table></div>` : '' }).join('');
+    let clashes = 0; const bad = new Set(); r.forEach((a, i) => r.forEach((b, j) => { if (i < j && a.day == b.day && a.start < b.end && b.start < a.end) { bad.add(a); bad.add(b); clashes++ } }));
+    $('#b-count').innerHTML = `${r.length} sessions${clashes ? ` · <span class="warn">${clashes} clash${clashes > 1 ? 'es' : ''}</span>` : ''}${on.length ? '' : ' · core units only, tick your subjects above'}`;
+    const ft = s => { const t = /(\d+:\d+)\s*(AM|PM)\s*[-–]\s*(\d+:\d+)\s*(AM|PM)/i.exec(s || ''); return t ? (t[2].toUpperCase() == t[4].toUpperCase() ? `${t[1]} – ${t[3]} ${t[4].toUpperCase()}` : `${t[1]} ${t[2].toUpperCase()} – ${t[3]} ${t[4].toUpperCase()}`) : s };
+    const bc = y => {
+      const m = [y.lecturer ? `<div class="p">${esc(y.lecturer)}</div>` : '', y.sub ? `<div>${esc(y.sub)}</div>` : ''].join('');
+      return `<article class="ec${bad.has(y) ? ' bad' : ''}"><div><b>${esc(ft(y.time))}</b>${y.venue ? `<div class="v">${esc(y.venue)}</div>` : ''}</div><div><div class="c">${esc(y.unitCode)}</div><div class="n">${esc(y.unitName)}</div></div>${m ? `<div class="m">${m}</div>` : ''}</article>`
+    };
+    $('#b-out').innerHTML = DAYS.map(d => { const x = r.filter(y => y.day == d); return x.length ? `<h2>${d}</h2><div class="cards">${x.map(bc).join('')}</div>` : '' }).join('');
   };
-  sel.onchange = groups; gs.onchange = chips;
+  const sync = () => { const c = cur(); if (c !== last) { last = c; groups() } else draw() };
+  suggest(inp, names);
+  inp.addEventListener('input', sync);
+  inp.addEventListener('change', () => { if (!cur()) { const m = pfind(names(), inp.value); if (m.length) inp.value = m[0] } sync() });
+  gs.onchange = chips;
 }
 $$('nav button').forEach(b => b.onclick = () => { $$('nav button').forEach(x => x.setAttribute('aria-selected', x == b));['ex', 'te', 'b'].forEach(t => $('#p-' + t).hidden = t != b.dataset.t); location.hash = b.dataset.t });
 Promise.all([load('exams_data.json'), load('teaching_data.json')]).then(([ex, te]) => {
   const seen = new Set(); S.ex = ex.filter(x => { const k = [x.day, x.timeSlot, x.programme, x.unitCode, x.venue].join('|').toLowerCase(); return seen.has(k) ? 0 : seen.add(k) }); S.te = te;[...S.ex, ...S.te].forEach(x => x.level = x.level || lvlOf(x.programme));
+  S.te.forEach(x => { const m = /\d([A-E])$/i.exec(String(x.unitCode || '').trim()); x.bg = x.group || (m ? m[1].toUpperCase() : '') });
   ['ex', 'te'].forEach(id => fill($(`#${id}-lvl`), ['Undergraduate', 'Postgraduate'], 'All'));
   S.te.forEach(x => { x.when = `${x.day.slice(0, 3)}\n${x.time}`; x.unit = unitTxt(x, false) });
   fill($('#ex-year'), uniq(S.ex, 'yearSemester'), 'All');

@@ -57,6 +57,15 @@ def exams(path):
                     if len(r) > 1 and r[1] == 'PROGRAMME':
                         day = day or r[0]
                         continue
+                    # a student count can run into the next cell ("90 B. Ed sci"): split it so the next slot keeps its programme
+                    for i in range(6, len(r) - 1, 6):
+                        m = re.match(r'^(\d+)\s+(\S.*)$', r[i])
+                        if m and not r[i + 1]:
+                            r[i], r[i + 1] = m.group(1), m.group(2)
+                    exp = 1 + 6 * len(times)
+                    if times and exp - 3 < len(r) < exp:
+                        # some continuation tables lose a blank cell on the left; pad so the slots line up again
+                        r = r[:1] + [''] * (exp - len(r)) + r[1:]
                     for k, tm in enumerate(times):
                         c = r[1 + 6 * k:7 + 6 * k]
                         if len(c) == 6 and c[0] and c[2]:
@@ -68,7 +77,7 @@ def exams(path):
                             except Exception:
                                 date = ''
                             out.append(dict(level=level(c[0], base), day=day, date=date, timeSlot=tm, start=mins(tm)[0], programme=c[0], yearSemester=c[1],
-                                            unitCode=c[2], unitName=c[3], venue=c[4], numberOfStudents=int(c[5]) if c[5].isdigit() else None))
+                                            unitCode=c[2], unitName=c[3], venue=c[4], numberOfStudents=int(re.sub(r'^[Il](?=\d)', '1', c[5])) if re.sub(r'^[Il](?=\d)', '1', c[5]).isdigit() else None))
     return out
 
 
