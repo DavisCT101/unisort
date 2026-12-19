@@ -42,18 +42,34 @@ const PGRX = /^(master|msc|mba|mtec|phd|pgde?)\b/i, lvlOf = p => PGRX.test(Strin
 const pool = id => { const l = $(`#${id}-lvl`).value; return S[id].filter(x => !l || x.level === l) };
 const load = f => fetch(f, { cache: 'no-cache' }).then(r => r.json()).catch(() => []);
 
+const unitTxt = (x, hg) => `${x.unitCode} ${x.unitName}` + ((!hg && x.group) || x.sub ? '\n' + [!hg && x.group ? 'Group ' + x.group : '', x.sub].filter(Boolean).join(' · ') : '');
+const cap = s => s ? s[0] + s.slice(1).toLowerCase() : '';
+const card = (x, bad, hp, hy) => {
+  const m = /^(\w{3})\w*\s+(\d+)\w*\s+(\w{3})/.exec(x.day || ''), d = m ? `${cap(m[1])} ${m[2]} ${cap(m[3])}` : x.day;
+  const t = /(\d+:\d+)\s*(AM|PM)\s*[-–]\s*(\d+:\d+)\s*(AM|PM)/i.exec(x.timeSlot || ''), tm = t ? (t[2].toUpperCase() == t[4].toUpperCase() ? `${t[1]} – ${t[3]} ${t[4].toUpperCase()}` : `${t[1]} ${t[2].toUpperCase()} – ${t[3]} ${t[4].toUpperCase()}`) : x.timeSlot;
+  return `<article class="ec${bad ? ' bad' : ''}"><div><b>${esc(d)}</b><div class="t">${esc(tm)}</div><div class="v">${esc(x.venue)}</div></div><div><div class="c">${esc(x.unitCode)}</div><div class="n">${esc(x.unitName)}</div></div>${(() => { const m = [hp ? '' : `<div class="p">${esc(x.programme)}</div>`, hy ? '' : `<div>${esc(x.yearSemester)}</div>`, x.numberOfStudents != null ? `<div>${x.numberOfStudents} students</div>` : ''].join(''); return m ? `<div class="m">${m}</div>` : '' })()}</article>`
+};
 function view(id, cols, text, def) {
   const E = n => $(`#${id}-${n}`); let st = { key: null, dir: 1, all: false };
   const run = () => {
     const p = E('prog').value.toLowerCase().trim(), y = E('year')?.value || '', g = E('grp')?.value || '', d = E('day').value, q = E('q').value.toLowerCase().trim();
+    if (id == 'te') { E('tbl').classList.toggle('np', !!p); S.te.forEach(x => x.unit = unitTxt(x, !!g)) }
     const ok = p ? new Set(pfind(uniq(pool(id), 'programme'), p)) : null;
     const r = pool(id).filter(x => (!ok || ok.has(x.programme.trim())) && (!y || x.yearSemester === y) && (!g || x.group === g) && (!d || x.day === d) && (!q || text(x).includes(q)));
-    const keys = st.key ? [st.key] : p ? ['programme', ...def] : def;
+    const keys = id == 'ex' ? def : st.key ? [st.key] : p ? ['programme', ...def] : def;
     r.sort((a, b) => { for (const k of keys) { const c = cmp(a[k], b[k]); if (c) return c * st.dir } return 0 });
     const shown = st.all ? r : r.slice(0, 150);
-    E('count').textContent = `${r.length} result${r.length == 1 ? '' : 's'}`;
-    E('tbl').innerHTML = '<thead><tr>' + cols.map(c => `<th data-k="${c[2] || c[0]}">${c[1]}${st.key == (c[2] || c[0]) ? (st.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('') + '</tr></thead><tbody>' +
-      (shown.map(x => '<tr>' + cols.map(c => `<td data-l="${c[1]}">${esc(x[c[0]])}</td>`).join('') + '</tr>').join('') || `<tr><td colspan="${cols.length}">Nothing matches. Try a shorter search or press Reset.</td></tr>`) + '</tbody>';
+    if (id == 'ex') {
+      const g = {}, ky = x => [x.programme, x.yearSemester, x.date, x.timeSlot].join('|');
+      r.forEach(x => (g[ky(x)] = g[ky(x)] || new Set()).add(x.unitCode)); const bad = new Set(Object.keys(g).filter(k => g[k].size > 1)), nb = bad.size;
+      E('count').innerHTML = `${r.length} result${r.length == 1 ? '' : 's'}${nb ? ` · <span class="warn">${nb} clash${nb > 1 ? 'es' : ''}</span>` : ''}`;
+      E('tbl').innerHTML = shown.map(x => card(x, bad.has(ky(x)), !!p, !!y)).join('') || '<p class="empty">Nothing matches. Try a shorter search or press Reset.</p>'
+    }
+    else {
+      E('count').textContent = `${r.length} result${r.length == 1 ? '' : 's'}`;
+      E('tbl').innerHTML = '<thead><tr>' + cols.map(c => `<th data-k="${c[2] || c[0]}">${c[1]}${st.key == (c[2] || c[0]) ? (st.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('') + '</tr></thead><tbody>' +
+        (shown.map(x => '<tr>' + cols.map(c => `<td data-l="${c[1]}">${esc(x[c[0]])}</td>`).join('') + '</tr>').join('') || `<tr><td colspan="${cols.length}">Nothing matches. Try a shorter search or press Reset.</td></tr>`) + '</tbody>'
+    }
     E('more').hidden = r.length <= 150; E('more').textContent = st.all ? 'Show fewer' : `Show all ${r.length}`;
     $$(`#${id}-tbl th`).forEach(th => th.onclick = () => { st.dir = st.key == th.dataset.k ? -st.dir : 1; st.key = th.dataset.k; run() });
   };
@@ -85,13 +101,14 @@ $$('nav button').forEach(b => b.onclick = () => { $$('nav button').forEach(x => 
 Promise.all([load('exams_data.json'), load('teaching_data.json')]).then(([ex, te]) => {
   const seen = new Set(); S.ex = ex.filter(x => { const k = [x.day, x.timeSlot, x.programme, x.unitCode, x.venue].join('|').toLowerCase(); return seen.has(k) ? 0 : seen.add(k) }); S.te = te;[...S.ex, ...S.te].forEach(x => x.level = x.level || lvlOf(x.programme));
   ['ex', 'te'].forEach(id => fill($(`#${id}-lvl`), ['Undergraduate', 'Postgraduate'], 'All'));
+  S.te.forEach(x => { x.when = `${x.day.slice(0, 3)}\n${x.time}`; x.unit = unitTxt(x, false) });
   fill($('#ex-year'), uniq(S.ex, 'yearSemester'), 'All');
   fill($('#ex-day'), [...new Map(S.ex.sort((a, b) => cmp(a.date, b.date)).map(x => [x.day, x.day])).keys()], 'All');
   fill($('#te-day'), DAYS, 'All'); fill($('#te-grp'), uniq(S.te, 'group'), 'All');
   suggest($('#ex-prog'), () => uniq(pool('ex'), 'programme')); suggest($('#te-prog'), () => uniq(pool('te'), 'programme'));
   view('ex', [['day', 'Day', 'date'], ['timeSlot', 'Time', 'start'], ['programme', 'Programme'], ['yearSemester', 'Year'], ['unitCode', 'Code'], ['unitName', 'Unit'], ['venue', 'Venue']],
-    x => `${x.unitName} ${x.unitCode} ${x.venue}`.toLowerCase(), ['date', 'start'])();
-  view('te', [['day', 'Day', 'dayNo'], ['time', 'Time', 'start'], ['programme', 'Programme'], ['group', 'Group'], ['sub', 'Subject'], ['unitCode', 'Code'], ['unitName', 'Unit'], ['venue', 'Venue'], ['lecturer', 'Lecturer']],
+    x => `${x.unitName} ${x.unitCode} ${x.venue}`.toLowerCase(), ['date', 'start', 'programme', 'yearSemester'])();
+  view('te', [['when', 'When', 'dayNo'], ['programme', 'Programme'], ['unit', 'Unit', 'unitCode'], ['venue', 'Venue'], ['lecturer', 'Lecturer']],
     x => `${x.unitName} ${x.unitCode} ${x.venue} ${x.lecturer} ${x.sub} group ${x.group}`.toLowerCase(), ['dayNo', 'start'])();
   builder();
   $(`nav button[data-t="${['ex', 'te', 'b'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ex'}"]`).click();
