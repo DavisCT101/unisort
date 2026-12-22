@@ -12,19 +12,7 @@
   "venue": "Theatre pocket",
   "numberOfStudents": 5
  },
-  {
- "level": "Undergraduate",
- "day": "TUESDAY 12TH JANUARY 2027",
- "date": "2027-01-12",
- "timeSlot": "4:30 PM - 6:30 PM",
- "start": 990,
- "programme": "CS",
- "yearSemester": "Y3S1",
- "unitCode": "SBB 2205",
- "unitName": "Entrepreneurship and Small Business Management",
- "venue": "JSM 405",
- "numberOfStudents": 197
-  },{
+ {
   "level": "Postgraduate",
   "day": "TUESDAY 5TH JANUARY 2027",
   "date": "2027-01-05",
@@ -190,7 +178,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "ALT 3110",
   "unitName": "Research Methods in Literature",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 2
  },
  {
@@ -216,7 +204,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "EDU 3111",
   "unitName": "Statistical Methods in Education",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 13
  },
  {
@@ -242,7 +230,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "TPS 3101",
   "unitName": "School Counseling",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -424,7 +412,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "ALT 3114",
   "unitName": "Caribbean Literature",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -436,8 +424,8 @@
   "programme": "Master of Arts",
   "yearSemester": "Y1S1",
   "unitCode": "ALT 3112",
-  "unitName": "MAforricpahno Lloigteyrature",
-  "venue": "STihdeeaptroec ket",
+  "unitName": "MAforircpahno Lloigteyrature",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -450,7 +438,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "EMA 3101",
   "unitName": "Principles of Education Administration and Management",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 5
  },
  {
@@ -463,7 +451,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "EMA 3100",
   "unitName": "Theories and Models of Educational Administration",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 5
  },
  {
@@ -476,7 +464,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "TPS 3103",
   "unitName": "Psychology Of Human Learning",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -489,7 +477,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "TPS 3102",
   "unitName": "aCnodu nMsealninagge omf eenxtceptional groups",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -502,7 +490,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "ECS 3102",
   "unitName": "Curriculum Theory and Design",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -515,7 +503,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "ECS 3101",
   "unitName": "Foundations of Curriculum Studies",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -658,7 +646,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "ALT 3113",
   "unitName": "Children\u2019s Literature",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -684,7 +672,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "EMA 3103",
   "unitName": "Administration and Management of Educational Institutions",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 5
  },
  {
@@ -710,7 +698,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "TPS 3109",
   "unitName": "Group Dynamics and Functions",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -736,7 +724,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "ECS 3109",
   "unitName": "Special Needs Curriculum",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -749,7 +737,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "ALT 3111",
   "unitName": "Contemporary Literary Theories",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -762,7 +750,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "EMA 3102",
   "unitName": "Theories and Styles of leadership",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 5
  },
  {
@@ -775,7 +763,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "TPS 3108",
   "unitName": "Social Psychology and Learning",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -788,7 +776,7 @@
   "yearSemester": "Y1S1",
   "unitCode": "ECS 3103",
   "unitName": "Principles of Curriculum Planning and",
-  "venue": "STihdeeaptroec ket",
+  "venue": "STihdeeaptorec ket",
   "numberOfStudents": 3
  },
  {
@@ -800,7 +788,7 @@
   "programme": "MSc. Clinical Medicine (Oncology with Palliative Care)",
   "yearSemester": "Y2T1",
   "unitCode": "HCMO 3213",
-  "unitName": "DInetrvoedloupcmtioenn tto Palliative Care",
+  "unitName": "DInetvroedloupcmtioenn tto Palliative Care",
   "venue": "SLiHde 2p3ocket",
   "numberOfStudents": 15
  },
@@ -1086,7 +1074,7 @@
   "programme": "PhD in Clinical Medicine",
   "yearSemester": "Y1S1",
   "unitCode": "HCM 704",
-  "unitName": "Advanced Clinical Decision Making and Diagnostic Reasoning",
+  "unitName": "Advanced Clinical Decision Making and Diagnostic",
   "venue": "LH 23",
   "numberOfStudents": 15
  },
@@ -1112,7 +1100,7 @@
   "programme": "MSc. Clinical Medicine (Reproductive Health and Maternal Healt)",
   "yearSemester": "Y1T1",
   "unitCode": "HCM 3111",
-  "unitName": "Anatomy of The Abdomen And Pelvis",
+  "unitName": "RAenaastoonminyg of The Abdomen And Pelvis",
   "venue": "LH 23",
   "numberOfStudents": 15
  },
@@ -1424,7 +1412,7 @@
   "programme": "PhD FDTT",
   "yearSemester": "Y1S1",
   "unitCode": "FDTT 706",
-  "unitName": "pSorocifaels,s Ciounlatulirsaml Theory and Criticism in Fashion",
+  "unitName": "pSorocfiaels,s Ciounlatulisraml Theory and Criticism in Fashion",
   "venue": "LH 28",
   "numberOfStudents": 5
  },
@@ -1450,7 +1438,7 @@
   "programme": "PhD in Business Administration (Accounting option)",
   "yearSemester": "Y2S1",
   "unitCode": "DACC 4201",
-  "unitName": "DAeccsiogunnting Theory",
+  "unitName": "DAeccsoigunnting Theory",
   "venue": "Boardroom 2",
   "numberOfStudents": 2
  },
@@ -1554,7 +1542,7 @@
   "programme": "MSc AM",
   "yearSemester": "Y1S2",
   "unitCode": "SPM 3132",
-  "unitName": "E Fnlutriedp Mreencehuarnshicisp II",
+  "unitName": "E Fnlutriedp Mrenecehuarnshicips II",
   "venue": "COMP LAB 2",
   "numberOfStudents": 7
  },
