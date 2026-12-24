@@ -13,6 +13,7 @@
   <section class="card"><label>Find a session to edit or remove<input id="q" placeholder="e.g. CS SBB 2205"></label><div id="found"></div></section>
   <form class="card fm" id="form"><h3 id="ftitle"></h3><div id="fields" class="fm"></div>
     <button class="btn" id="save">Save to website</button><button type="button" class="btn g" id="clear">Clear form</button></form>
+  <section class="card fm"><h3>Paste JSON</h3><p class="mute">One session or a list of sessions, for the timetable chosen above.</p><textarea id="json" rows="10" style="width:100%;background:var(--bg);color:var(--ink);border-radius:14px;padding:12px"></textarea><button type="button" class="btn" id="addjson">Add JSON to website</button></section>
   <section class="card"><h3>Your saved changes</h3><div id="saved"></div></section>
   <p id="msg" class="err" role="status"></p>
 </main>
@@ -42,24 +43,53 @@ function form(r) {
   $('#ftitle').textContent = r ? 'Edit session' : 'Add a session';
   $('#fields').innerHTML = F[type].map(([k, t, kind]) => `<label>${t}` + (kind == 'day'
     ? `<select name="${k}">${DAYS.map(d => `<option ${v[k] == d ? 'selected' : ''}>${d}</option>`).join('')}</select>`
+    : kind == 'time'
+    ? `<input name="${k}" placeholder="e.g. 4:30" inputmode="text" value="${v[k] ? h12(v[k])[0] : ''}" required></label><label>${t}: AM or PM<select name="${k}ap">${['am', 'pm'].map(x => `<option value="${x}" ${v[k] && h12(v[k])[1] == x ? 'selected' : ''}>${x.toUpperCase()}</option>`).join('')}</select>`
     : `<input name="${k}" type="${kind || 'text'}" value="${E(v[k])}" ${['programme', 'unitCode', 'date', 'from', 'to'].includes(k) ? 'required' : ''}>`) + '</label>').join('')
     + `<label>Level<select name="level">${['Undergraduate', 'Postgraduate'].map(l => `<option ${v.level == l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
 }
 
-function record() {
-  const r = Object.fromEntries([...new FormData($('#form'))].map(([k, v]) => [k, v.trim()]));
-  const a = h12(r.from), b = h12(r.to); delete r.from; delete r.to;
-  if (b[2] <= a[2]) throw new Error('The end time must be after the start time.');
-  if (type == 'exams') {
+function to24(t, ap) {
+  const m = t.match(/^(1[0-2]|0?[1-9])(?:[:.]([0-5]\d))?$/);
+  if (!m) throw new Error('Type the time like 4:30, then choose AM or PM.');
+  return two(m[1] % 12 + (ap == 'pm' ? 12 : 0)) + ':' + (m[2] || '00');
+}
+
+// fills in day, time text and start from the start and end times
+function finish(r, from, to, kind) {
+  const a = h12(from), b = h12(to);
+  if (b[2] <= a[2]) throw new Error('The end time must be after the start time. Check AM and PM.');
+  if (kind == 'exams') {
     const d = new Date(r.date + 'T12:00:00'), n = d.getDate();
+    if (!n) throw new Error('The date must look like 2027-01-12.');
     const suffix = n % 10 == 1 && n != 11 ? 'ST' : n % 10 == 2 && n != 12 ? 'ND' : n % 10 == 3 && n != 13 ? 'RD' : 'TH';
     r.day = `${d.toLocaleDateString('en-GB', { weekday: 'long' })} ${n}${suffix} ${d.toLocaleDateString('en-GB', { month: 'long' })} ${d.getFullYear()}`.toUpperCase();
     r.timeSlot = `${a[0]} ${a[1].toUpperCase()} - ${b[0]} ${b[1].toUpperCase()}`;
     r.start = a[2]; r.numberOfStudents = r.numberOfStudents ? +r.numberOfStudents : null;
   } else {
+    if (!DAYS.includes(r.day)) throw new Error('The day must be Monday to Saturday.');
     r.dayNo = DAYS.indexOf(r.day); r.time = a[0] + a[1] + '-' + b[0] + b[1]; r.start = a[2]; r.end = b[2];
   }
   return r;
+}
+
+function record() {
+  const r = Object.fromEntries([...new FormData($('#form'))].map(([k, v]) => [k, v.trim()]));
+  const from = to24(r.from, r.fromap), to = to24(r.to, r.toap);
+  delete r.from; delete r.to; delete r.fromap; delete r.toap;
+  return finish(r, from, to, type);
+}
+
+function fromJson(text) {
+  let list;
+  try { list = JSON.parse(text.trim().replace(/,\s*$/, '')) } catch (e) { throw new Error('This is not valid JSON: ' + e.message) }
+  return [].concat(list).map(x => {
+    const r = { level: 'Undergraduate', ...x }, t = times(r);
+    if (!r.programme || !r.unitCode) throw new Error('Each item needs "programme" and "unitCode".');
+    if (!t.from || !t.to) throw new Error(`${r.unitCode}: write the time like "4:30 PM - 6:30 PM" in "${type == 'exams' ? 'timeSlot' : 'time'}".`);
+    if (type == 'teaching') r.group = r.group || '';
+    return finish(r, t.from, t.to, type);
+  });
 }
 
 async function gh(method, body) {
@@ -85,6 +115,7 @@ async function commit(edit) {
     await gh('PUT', { message: 'Update ' + type + ' changes', content: btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')), sha, branch: cfg.br });
     saved = list; show(); form(null);
     $('#msg').textContent = 'Saved. The website updates after the conversion finishes.';
+    $('#save').disabled = false; return true;
   } catch (e) { $('#msg').textContent = 'Not saved: ' + e.message }
   $('#save').disabled = false;
 }
@@ -108,10 +139,17 @@ async function load() {
 $('#type').onchange = load;
 $('#q').oninput = search;
 $('#clear').onclick = () => form(null);
+$('#addjson').onclick = async () => {
+  try {
+    const rows = fromJson($('#json').value);
+    if (await commit(list => list.push(...rows.map(r => ({ old: null, new: r }))))) $('#json').value = '';
+    alert($('#msg').textContent);
+  } catch (x) { alert(x.message) }
+};
 $('#form').onsubmit = e => {
   e.preventDefault();
-  try { const n = record(), o = old; commit(list => list.push({ old: o, new: n })) }
-  catch (x) { $('#msg').textContent = x.message }
+  try { const n = record(), o = old; commit(list => list.push({ old: o, new: n })).then(() => alert($('#msg').textContent)) }
+  catch (x) { alert(x.message) }
 };
 document.onclick = e => {
   const d = e.target.dataset;
