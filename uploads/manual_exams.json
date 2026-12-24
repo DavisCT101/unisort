@@ -1,1 +1,18 @@
-[]
+[
+ {
+  "old": null,
+  "new": {
+   "level": "Undergraduate",
+   "day": "THURSDAY 14TH JANUARY 2027",
+   "date": "2027-01-14",
+   "timeSlot": "10:00 AM - 12:00 PM",
+   "start": 600,
+   "programme": "CS",
+   "yearSemester": "Y3S1",
+   "unitCode": "SBB 2205",
+   "unitName": "Entrepreneurship and Small Business Management",
+   "venue": "......",
+   "numberOfStudents": 197
+  }
+ }
+]
