@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UNISORT sessions</title><link rel="icon" href="logo.png"><link rel="stylesheet" href="admin.css">
+<style>main{max-width:640px;margin:auto;padding:16px;display:grid;gap:16px}.row{flex-wrap:wrap}</style>
+</head>
+<body>
+<main>
+  <a href="admin.html" class="btn g s" style="justify-self:start">Back to admin</a>
+  <h2>Add or edit sessions</h2>
+  <label>Timetable<select id="type"><option value="exams">Exams</option><option value="teaching">Classes</option></select></label>
+  <section class="card"><label>Find a session to edit or remove<input id="q" placeholder="e.g. CS SBB 2205"></label><div id="found"></div></section>
+  <form class="card fm" id="form"><h3 id="ftitle"></h3><div id="fields" class="fm"></div>
+    <button class="btn" id="save">Save to website</button><button type="button" class="btn g" id="clear">Clear form</button></form>
+  <section class="card"><h3>Your saved changes</h3><div id="saved"></div></section>
+  <p id="msg" class="err" role="status"></p>
+</main>
+<script>
+if (sessionStorage.getItem('us_ses') != '1') location.replace('admin.html');
+const $ = s => document.querySelector(s), E = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('us_cfg')) || {} } catch (e) {}
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const F = {
+  exams: [['programme', 'Programme'], ['yearSemester', 'Year and semester (e.g. Y3S1)'], ['unitCode', 'Unit code'], ['unitName', 'Unit name'], ['date', 'Date', 'date'], ['from', 'Starts', 'time'], ['to', 'Ends', 'time'], ['venue', 'Venue'], ['numberOfStudents', 'Number of students', 'number']],
+  teaching: [['programme', 'Programme and year'], ['group', 'Group (optional)'], ['sub', 'Subject or option (optional)'], ['unitCode', 'Unit code'], ['unitName', 'Unit name'], ['day', 'Day', 'day'], ['from', 'Starts', 'time'], ['to', 'Ends', 'time'], ['venue', 'Venue'], ['lecturer', 'Lecturer']]
+};
+let type = 'exams', live = [], saved = [], hits = [], old = null;
+const two = n => String(n).padStart(2, '0');
+const hhmm = m => two(Math.floor(m / 60)) + ':' + two(m % 60);
+const h12 = v => { const [h, m] = v.split(':').map(Number); return [(h % 12 || 12) + ':' + two(m), h < 12 ? 'am' : 'pm', h * 60 + m] };
+const times = r => {
+  const s = r.timeSlot || r.time || '';
+  const m = [...s.matchAll(/(\d+)[:.](\d+)\s*([ap])/gi)].map(x => hhmm((x[1] % 12 + (x[3].toLowerCase() == 'p' ? 12 : 0)) * 60 + +x[2]));
+  return { from: m[0] || '', to: m[1] || '' };
+};
+const label = r => r ? `${r.programme} ${r.yearSemester || r.group || ''} · ${r.unitCode} · ${r.date || r.day} ${r.timeSlot || r.time} · ${r.venue}` : '';
+
+function form(r) {
+  old = r;
+  const v = r ? { ...r, ...times(r) } : {};
+  $('#ftitle').textContent = r ? 'Edit session' : 'Add a session';
+  $('#fields').innerHTML = F[type].map(([k, t, kind]) => `<label>${t}` + (kind == 'day'
+    ? `<select name="${k}">${DAYS.map(d => `<option ${v[k] == d ? 'selected' : ''}>${d}</option>`).join('')}</select>`
+    : `<input name="${k}" type="${kind || 'text'}" value="${E(v[k])}" ${['programme', 'unitCode', 'date', 'from', 'to'].includes(k) ? 'required' : ''}>`) + '</label>').join('')
+    + `<label>Level<select name="level">${['Undergraduate', 'Postgraduate'].map(l => `<option ${v.level == l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+}
+
+function record() {
+  const r = Object.fromEntries([...new FormData($('#form'))].map(([k, v]) => [k, v.trim()]));
+  const a = h12(r.from), b = h12(r.to); delete r.from; delete r.to;
+  if (b[2] <= a[2]) throw new Error('The end time must be after the start time.');
+  if (type == 'exams') {
+    const d = new Date(r.date + 'T12:00:00'), n = d.getDate();
+    const suffix = n % 10 == 1 && n != 11 ? 'ST' : n % 10 == 2 && n != 12 ? 'ND' : n % 10 == 3 && n != 13 ? 'RD' : 'TH';
+    r.day = `${d.toLocaleDateString('en-GB', { weekday: 'long' })} ${n}${suffix} ${d.toLocaleDateString('en-GB', { month: 'long' })} ${d.getFullYear()}`.toUpperCase();
+    r.timeSlot = `${a[0]} ${a[1].toUpperCase()} - ${b[0]} ${b[1].toUpperCase()}`;
+    r.start = a[2]; r.numberOfStudents = r.numberOfStudents ? +r.numberOfStudents : null;
+  } else {
+    r.dayNo = DAYS.indexOf(r.day); r.time = a[0] + a[1] + '-' + b[0] + b[1]; r.start = a[2]; r.end = b[2];
+  }
+  return r;
+}
+
+async function gh(method, body) {
+  if (!cfg.repo || !cfg.tok) throw new Error('Add your repository and token in Settings first.');
+  const url = `https://api.github.com/repos/${cfg.repo}/contents/uploads/manual_${type}.json`;
+  const r = await fetch(url + (body ? '' : '?ref=' + cfg.br), { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.tok }, body: body && JSON.stringify(body) });
+  if (r.status == 404 && !body) return null;
+  const j = await r.json();
+  if (!r.ok) throw new Error(r.status + ' ' + j.message);
+  return j;
+}
+const read = async () => {
+  const f = await gh('GET');
+  const list = f ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, '')), c => c.charCodeAt(0)))) : [];
+  return { sha: f?.sha, list: list.map(c => 'old' in c || 'new' in c ? c : { old: null, new: c }) };
+};
+async function commit(edit) {
+  $('#msg').textContent = 'Saving…'; $('#save').disabled = true;
+  try {
+    const { sha, list } = await read();
+    edit(list);
+    const bytes = new TextEncoder().encode(JSON.stringify(list, null, 1));
+    await gh('PUT', { message: 'Update ' + type + ' changes', content: btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')), sha, branch: cfg.br });
+    saved = list; show(); form(null);
+    $('#msg').textContent = 'Saved. The website updates after the conversion finishes.';
+  } catch (e) { $('#msg').textContent = 'Not saved: ' + e.message }
+  $('#save').disabled = false;
+}
+
+function search() {
+  const words = $('#q').value.toLowerCase().split(/\s+/).filter(Boolean);
+  hits = words.length ? live.filter(r => words.every(w => Object.values(r).join(' ').toLowerCase().includes(w))).slice(0, 15) : [];
+  $('#found').innerHTML = hits.map((r, i) => `<div class="row"><span class="g1">${E(label(r))}</span><button class="btn s" data-edit="${i}">Edit</button><button class="btn s d" data-del="${i}">Remove</button></div>`).join('') || (words.length ? '<p class="empty">No session found. Add it below.</p>' : '');
+}
+function show() {
+  $('#saved').innerHTML = saved.map((c, i) => `<div class="row"><span class="g1"><b>${c.new ? c.old ? 'Edited' : 'Added' : 'Removed'}</b> ${E(label(c.new || c.old))}</span><button class="btn s g" data-undo="${i}">Undo</button></div>`).join('') || '<p class="empty">No changes yet.</p>';
+}
+async function load() {
+  type = $('#type').value; live = []; saved = []; form(null); search(); show(); $('#msg').textContent = '';
+  try {
+    live = await (await fetch(type + '_data.json', { cache: 'no-cache' })).json();
+    saved = (await read()).list; show(); search();
+  } catch (e) { $('#msg').textContent = 'Could not load: ' + e.message }
+}
+
+$('#type').onchange = load;
+$('#q').oninput = search;
+$('#clear').onclick = () => form(null);
+$('#form').onsubmit = e => {
+  e.preventDefault();
+  try { const n = record(), o = old; commit(list => list.push({ old: o, new: n })) }
+  catch (x) { $('#msg').textContent = x.message }
+};
+document.onclick = e => {
+  const d = e.target.dataset;
+  if (d.edit) { form(hits[d.edit]); $('#form').scrollIntoView() }
+  if (d.del && confirm('Remove this session from the website?')) { const o = hits[d.del]; commit(list => list.push({ old: o, new: null })) }
+  if (d.undo) { const c = JSON.stringify(saved[d.undo]); commit(list => { const i = list.findIndex(x => JSON.stringify(x) == c); if (i >= 0) list.splice(i, 1) }) }
+};
+load();
+</script>
+</body>
+</html>

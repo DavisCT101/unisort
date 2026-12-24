@@ -143,11 +143,31 @@ def VEN_IN(l): return bool(re.search(rf'(?<!\w){VEN}(?!\w)', l)) and bool(
     re.search(r'\w+\s+\w+\s+(Dr|Mr|Ms|Mrs|Prof)\b', l))
 
 
+KEYS = {'exams': ('programme', 'yearSemester', 'unitCode', 'date', 'start'),
+        'teaching': ('programme', 'group', 'sub', 'unitCode', 'day', 'start')}
+
+
+def apply_changes(folder, data):
+    """Applies the admin's changes (uploads/manual_*.json) on top of what was read from the PDFs."""
+    keys = KEYS[folder]
+    def key(r): return tuple(str(r.get(k, '')).strip().lower() for k in keys)
+    for path in glob.glob(f'uploads/manual_{folder}.json'):
+        with open(path) as fh:
+            for c in json.load(fh):
+                # a plain session (no "old"/"new") counts as an added one
+                old, new = (c.get('old'), c.get('new')) if 'old' in c or 'new' in c else (None, c)
+                gone = [key(r) for r in (old, new) if r]
+                data = [r for r in data if key(r) not in gone]
+                if new:
+                    data.append(new)
+    return data
+
+
 def run(folder, fn, outfile):
     files = sorted(glob.glob(f'uploads/{folder}/*.pdf'))
     if not files:
         return
-    data = [r for f in files for r in fn(f)]
+    data = apply_changes(folder, [r for f in files for r in fn(f)])
     json.dump(data, open(outfile, 'w'), indent=1)
     print(outfile, len(data), 'records from', len(files), 'file(s)')
 
