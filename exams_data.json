@@ -15741,5 +15741,18 @@
   "unitName": "Fundamentals of Digital Technologies and A.I.",
   "venue": "KLH B02",
   "numberOfStudents": 100
+ },
+ {
+  "level": "Undergraduate",
+  "programme": "CS",
+  "yearSemester": "Y3S1",
+  "unitCode": "SBB 2205",
+  "unitName": "Entrepreneurship and Small Business Management",
+  "date": "2027-01-12",
+  "timeSlot": "4:30 PM - 6:30 PM",
+  "venue": "JSM 405",
+  "numberOfStudents": 197,
+  "day": "TUESDAY 12TH JANUARY 2027",
+  "start": 990
  }
 ]
