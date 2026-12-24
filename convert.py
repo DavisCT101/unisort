@@ -143,23 +143,39 @@ def VEN_IN(l): return bool(re.search(rf'(?<!\w){VEN}(?!\w)', l)) and bool(
     re.search(r'\w+\s+\w+\s+(Dr|Mr|Ms|Mrs|Prof)\b', l))
 
 
-KEYS = {'exams': ('programme', 'yearSemester', 'unitCode', 'date', 'start'),
-        'teaching': ('programme', 'group', 'sub', 'unitCode', 'day', 'start')}
+UNIT = {'exams': ('programme', 'yearSemester', 'unitCode'),
+        'teaching': ('programme', 'group', 'sub', 'unitCode')}
+SLOT = {'exams': ('date', 'start', 'venue'),
+        'teaching': ('day', 'start', 'venue', 'lecturer')}
 
 
 def apply_changes(folder, data):
-    """Applies the admin's changes (uploads/manual_*.json) on top of what was read from the PDFs."""
-    keys = KEYS[folder]
-    def key(r): return tuple(str(r.get(k, '')).strip().lower() for k in keys)
+    """Applies the admin's changes on top of the PDF data, and drops changes that a newer PDF has made outdated."""
+    def key(r, fields): return tuple(re.sub(r'[^a-z0-9]', '', str(r.get(k) or '').lower()) for k in fields)
+    unit, full = UNIT[folder], UNIT[folder] + SLOT[folder]
     for path in glob.glob(f'uploads/manual_{folder}.json'):
         with open(path) as fh:
-            for c in json.load(fh):
-                # a plain session (no "old"/"new") counts as an added one
-                old, new = (c.get('old'), c.get('new')) if 'old' in c or 'new' in c else (None, c)
-                gone = [key(r) for r in (old, new) if r]
-                data = [r for r in data if key(r) not in gone]
-                if new:
-                    data.append(new)
+            changes = json.load(fh)
+        keep = []
+        for c in changes:
+            old, new = (c.get('old'), c.get('new')) if 'old' in c or 'new' in c else (None, c)
+            if old:  # edit or removal: outdated once the PDF still has the unit but not the old details
+                listed = any(key(r, unit) == key(old, unit) for r in data)
+                outdated = listed and not any(key(r, full) == key(old, full) for r in data)
+            else:  # addition: outdated once the PDF has it (for classes, at the same day and time)
+                same = unit if folder == 'exams' else unit + ('day', 'start')
+                outdated = any(key(r, same) == key(new, same) for r in data)
+            if outdated:
+                print('Cleared outdated change:', (new or old).get('programme'), (new or old).get('unitCode'))
+                continue
+            keep.append(c)
+            gone = [key(r, full) for r in (old, new) if r]
+            data = [r for r in data if key(r, full) not in gone]
+            if new:
+                data.append(new)
+        if len(keep) != len(changes):
+            with open(path, 'w') as fh:
+                json.dump(keep, fh, indent=1)
     return data
 
 
